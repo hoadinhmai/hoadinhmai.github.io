@@ -1,0 +1,109 @@
+---
+title: "Back in Banking After Six Years: What Changed and What Didn't"
+description: "Returning to bank technology after six years away, the cloud toolkit was barely recognisable and the hard parts of delivery were where I'd left them. Why that gap exists, and how platform teams can narrow it without giving up safety."
+pubDate: 2026-11-29
+tags: ["leadership", "platform-engineering", "migration", "cloud"]
+draft: false
+---
+
+I started my career inside a major Australian bank, left, and spent six years working elsewhere. When I came back to banking technology, it was as a consultant on a large cloud migration, with a lot more AWS behind me than the first time.
+
+{/* TODO: one concrete moment from the first weeks that only you would know, kept anonymised. For example, the first change that looked trivial and wasn't, or the first thing you recognised as completely unchanged. */}
+
+The first few weeks were disorienting in a specific way. The tooling had moved a long way. Getting a change into production felt almost exactly as I remembered it.
+
+I don't think that gap means something is broken. Technology changes much faster than the organisational constraints around enterprise delivery, and in a regulated bank there are good reasons for the constraints to move slowly. The interesting engineering is in what you do about the gap.
+
+## What six years did to the toolkit
+
+The first time around, a large share of platform effort went into things that are now ordinary: a sane multi-account structure, account baselines, pipeline plumbing, getting logs into one place, enforcing a handful of non-negotiable security settings. Much of that was custom work, and every bank was building its own version.
+
+Now most of it comes from managed services and established patterns. Multi-account landing zones, organisation-level guardrails, infrastructure as code with shared module libraries, pipeline templates, policy checks that run before anything is deployed, security findings aggregated across hundreds of accounts. Internal platforms offer golden paths that get a standard workload from nothing to a compliant environment without anyone opening a ticket. AI-assisted engineering is starting to show up in day-to-day work. A new engineer gets far better tooling on day one than I had.
+
+This changes where experienced engineers spend their time. When implementation gets cheaper, the expensive questions are the ones around it: how this integrates with the forty systems next to it, who owns it, what fails when it fails, and how it will be changed safely in three years by people who weren't in the room. The work moves from "can we build it" to "should it be built this way, and can the organisation operate it".
+
+## What didn't change
+
+Take a change that is a few lines of Terraform: an interface endpoint so a migrated workload can reach a service privately instead of over a shared egress path.
+
+The code takes an afternoon. The change itself touches the application team that needs it, the platform team that owns the account baseline, the network team that owns routing and DNS, security reviewing the new data flow, architecture confirming the pattern is approved, change management finding a window, production support accepting a new dependency, and possibly risk if the workload handles regulated data. Each of those steps is reasonable on its own terms. Together they are the delivery timeline.
+
+That was true six years ago and it's true now. The difficult part is rarely the AWS capability. It's moving a change safely through the organisation, across teams with their own priorities, queues and accountabilities, where ownership of a given piece is sometimes distributed across three groups and fully held by none of them.
+
+I won't claim every bank works the same way. They don't. But the shape is common enough across large regulated organisations that I'd expect anyone who has worked in one to recognise it.
+
+## Why the controls look different from different seats
+
+From inside a delivery team, the governance around a change can look excessive. You understand the change, you've tested it, and you're waiting days for reviews from people who will read it for ten minutes.
+
+From the seat of a CIO, CRO or head of technology risk, the same controls look like the minimum. They are looking at thousands of changes a month across systems that move money, hold personal information for millions of customers, and underpin services the economy depends on. APRA's CPS 234 sets expectations on information security, and CPS 230 does the same for operational risk and resilience, including the critical operations a bank has to keep running through disruption. The cost of an uncontrolled change isn't a bad afternoon for one team. It's customers unable to pay for things, an incident report, and a conversation with the regulator.
+
+Both views are accurate at their altitude. An engineer optimising for their change and a risk executive optimising for the whole estate will reach different conclusions from the same facts, and neither is being unreasonable.
+
+So arguing about whether governance is too heavy doesn't get far. The more useful question is architectural: how much of it can the platform carry, so engineers stop navigating it by hand on every change?
+
+## Turning governance into engineering
+
+Most controls are questions with checkable answers. Is the data encrypted with an approved key? Is the network path one that has been reviewed? Does the resource have an owner and a data classification? Did the tests run? Who approved it?
+
+If an answer is checkable, a machine can check it every time, and a machine can record that it did. That is the core of moving governance into the platform.
+
+| Control | Navigated by hand | Encoded in the platform |
+| --- | --- | --- |
+| Things that must never happen | Review comments, policy documents | Organisation-level deny policies and permission boundaries |
+| Things that must be true in the config | Checklist in the change record | Policy-as-code checks that fail the pipeline |
+| Approved network and data patterns | Per-change architecture and security review | Pre-approved modules, reviewed once per pattern |
+| Ownership and classification | Spreadsheets, CMDB updates after the fact | Mandatory tags enforced at creation |
+| Change evidence | Screenshots and attachments | Pipeline records approvals, test results and policy outcomes automatically |
+
+The pre-approved pattern row matters most in practice. If the endpoint module in the earlier example has been reviewed once by network and security, the tenth team to use it shouldn't need the same review. Their change becomes a standard change, and the reviewers spend their time on things that are new.
+
+This doesn't remove human judgement. Novel architectures, new data flows and genuinely unusual changes still need people. The aim is to reserve review for the changes that need it, which tends to make those reviews better.
+
+There is a real cost. Encoding a control moves the work to the platform team, and a wrong policy is wrong everywhere at once. Policy code needs the same review, versioning, testing and rollback path as application code, plus an exception process that doesn't route around the whole system. Platform teams that skip that part tend to discover it when a policy update blocks every deployment in the estate on the same morning.
+
+## Golden paths and the teams that leave them
+
+Internal platforms in large organisations usually end up arguing about abstraction. One camp wants a highly opinionated golden path for everything. The other wants capable teams to work directly with AWS and their own infrastructure as code.
+
+Both are right about different workloads. Golden paths work well for the common case: a standard service, a standard data pipeline, a standard API. Speed, consistency and lower cognitive load matter more there than flexibility, and most teams would rather not think about the plumbing. Bring-your-own IaC is still valuable for capable teams with unusual requirements, where forcing the workload through an abstraction built for something else produces worse outcomes than letting the team build it properly.
+
+The view I'd defend: guardrails belong below the abstraction, not inside it. If the controls live only in the golden path modules, then leaving the path means leaving governance, and the platform team will reasonably resist every exit. If the controls are enforced at the organisation and pipeline layers, a team can leave the golden path and still be inside the guardrails. Freedom becomes affordable.
+
+With that in place, the question shifts from "standardise or not" to how much freedom fits a given team. A team with strong IaC practice, its own on-call rotation and a low-risk workload can be given a lot of room. A team new to the cloud and touching a payments flow should probably stay on the paved road for now. The right level of freedom depends on capability, risk and ownership, and it can change as each of those changes.
+
+## Migration tooling has a half-life
+
+Long-running transformation programs build their tooling early. The accelerators, templates, runbooks and migration patterns reflect what was available and approved when the program started.
+
+The ecosystem keeps moving. Cloud services gain features that remove whole categories of workaround. The internal platform matures and starts automating steps the migration tooling still does by hand. New organisational standards arrive, and workloads migrated with the old templates need rework soon after they land. AI-assisted engineering appears and makes some of the analysis and refactoring work much cheaper.
+
+Meanwhile the backlog fills with workload migrations, because that is what the program is measured on and what stakeholders are waiting for. Improving the tooling has to compete with a named application whose owner wants a date. It usually loses.
+
+The result is teams using yesterday's accelerators to solve tomorrow's migrations. The symptoms are recognisable: manual steps the platform now handles, templates that predate the current standards, workarounds for limits that were lifted a year ago, and an effort-per-workload number that stopped improving some time back.
+
+Don't only optimise the workloads moving through the factory. Periodically improve the factory.
+
+That needs reserved capacity, owned by someone, visible on the roadmap, and measured by the change in effort or rework per workload. I don't have a reliable number for how much. It depends on how long the program has left to run and how far the surrounding platform has moved since the tooling was built. A program with a year to go has much less reason to invest in its factory than one with three. I wrote about the wave mechanics of a large migration in the [ETL pipeline migration post](/blog/etl-platform-migration-3000-pipelines/); this is the part that sits above the waves.
+
+## Where the bandwidth goes
+
+Coming back with more experience changed what I noticed. Concepts that used to take real effort, like IAM boundaries, network design and pipeline structure, are now familiar enough that they don't use up much attention. That left room to see other things: where ownership was ambiguous, which handoffs were slowing delivery, which stakeholders needed to hear about a risk before it became a surprise, which process steps could be simplified without losing the control they existed for.
+
+Looking back, the questions I ask about a piece of work have shifted over the years. Early on it was "how do I build this?" Later it became "what is the right architecture?" Then "how do we get several teams to reach the right outcome safely?" The one I find myself asking most now is how the system should be designed so teams can keep reaching good outcomes without depending on a particular expert being in the room.
+
+That last question is a platform question again. Golden paths, encoded controls and a factory that keeps improving are all ways of putting judgement into the system so it doesn't have to be supplied by hand each time.
+
+## What I'd tell the engineer I was six years ago
+
+Expect the tooling to change faster than the organisation, and plan for it. The gap is structural, so estimate delivery from how a change moves through the organisation. The code is usually the short part.
+
+When a control looks excessive, ask what risk it answers at the scale of the whole bank. Usually there is one, and knowing it makes it much easier to propose a cheaper way of meeting it.
+
+Treat recurring manual governance as a platform backlog item. If the same review happens the same way for the tenth time, it is a candidate for a pre-approved pattern or an automated check.
+
+Put guardrails below the abstraction, so standardisation reduces cognitive load without making every exception a fight.
+
+On a long program, protect some capacity for the migration tooling itself, and check every few months whether it still reflects what the platform can do.
+
+And look for the hardest problems between teams rather than inside systems. In a large enterprise, that is usually where the delivery time goes.
