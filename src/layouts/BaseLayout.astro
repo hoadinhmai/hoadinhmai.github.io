@@ -16,12 +16,13 @@ const {
   image = '/og/index.png',
   publishedTime,
 } = Astro.props;
+const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const imageUrl = new URL(image, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en-AU" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -44,26 +45,31 @@ const imageUrl = new URL(image, Astro.site);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
     <script is:inline>
-      const stored = localStorage.getItem('theme');
-      const theme = stored ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      document.documentElement.dataset.theme = theme;
+      try {
+        const stored = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = stored === 'dark' ? 'dark' : 'light';
+      } catch {
+        document.documentElement.dataset.theme = 'light';
+      }
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="wrap">
-      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
-        <a href="/" class="mono" style="text-decoration:none;color:var(--muted);">hoamai.click</a>
-        <nav class="mono" style="display:flex;align-items:center;gap:1.25rem;">
-          <a href="/blog" style="color:var(--muted);text-decoration:none;">writing</a>
-          <a href="/references" style="color:var(--muted);text-decoration:none;">references</a>
+      <header class="site-header">
+        <a href="/" class="wordmark">Hoa Mai</a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="/blog" aria-current={pathname.startsWith('/blog') ? 'page' : undefined}>Writing</a>
+          <a href="/references" aria-current={pathname === '/references' ? 'page' : undefined}>References</a>
+          <a href="/tags" aria-current={pathname.startsWith('/tags') ? 'page' : undefined}>Tags</a>
           <ThemeToggle />
         </nav>
       </header>
-      <main>
-        <slot />
-      </main>
-      <hr />
-      <footer class="mono" style="color:var(--faint);">© {new Date().getFullYear()} Hoa Mai</footer>
+      <main id="main-content"><slot /></main>
+      <footer class="site-footer">
+        <span>© {new Date().getFullYear()} Hoa Mai</span>
+        <a href="https://about.hoamai.click/">About me</a>
+      </footer>
     </div>
   </body>
 </html>

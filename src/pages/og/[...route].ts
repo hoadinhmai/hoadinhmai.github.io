@@ -19,13 +19,13 @@ export const { getStaticPaths, GET } = await OGImageRoute({
   getImageOptions: (_path, page) => ({
     title: page.title,
     description: truncate(page.description, 150),
-    bgGradient: [[15, 23, 42], [30, 41, 59]],
-    border: { color: [129, 140, 248], width: 16, side: 'inline-start' },
+    bgGradient: [[20, 20, 20]],
+    border: { color: [59, 59, 54], width: 2, side: 'inline-start' },
     padding: 72,
     fonts: ['./src/assets/fonts/inter-latin-700.ttf', './src/assets/fonts/inter-latin-400.ttf'],
     font: {
-      title: { families: ['Inter'], weight: 'Bold', size: 64, lineHeight: 1.15, color: [226, 232, 240] },
-      description: { families: ['Inter'], weight: 'Normal', size: 32, lineHeight: 1.4, color: [148, 163, 184] },
+      title: { families: ['Inter'], weight: 'Normal', size: 64, lineHeight: 1.15, color: [239, 239, 235] },
+      description: { families: ['Inter'], weight: 'Normal', size: 32, lineHeight: 1.4, color: [182, 182, 174] },
     },
   }),
 });
