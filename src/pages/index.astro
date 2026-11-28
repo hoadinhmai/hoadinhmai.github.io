@@ -10,8 +10,8 @@ const posts = sortByDateDesc(filterPublished(await getCollection('blog'))).slice
 
 <BaseLayout title="Hoa Mai">
   <Hero />
-  <section>
-    <h2 class="mono" style="font-family:var(--mono);font-size:0.8rem;letter-spacing:0.08em;color:var(--faint);text-transform:uppercase;margin-bottom:1.5rem;">Writing</h2>
+  <section aria-labelledby="writing-heading">
+    <h2 id="writing-heading" class="section-label">Latest writing</h2>
     {posts.length === 0 ? (
       <p style="color:var(--muted);">No posts yet. Check back soon.</p>
     ) : (
@@ -25,6 +25,6 @@ const posts = sortByDateDesc(filterPublished(await getCollection('blog'))).slice
         />
       ))
     )}
-    <p><a href="/blog" class="mono">View all posts →</a></p>
+    <p class="section-link"><a href="/blog">View all posts</a></p>
   </section>
 </BaseLayout>

@@ -23,8 +23,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 ---
 
 <BaseLayout title={`#${tag} | Hoa Mai`}>
-  <h1 style="font-size:2rem;margin-bottom:0.5rem;">#{tag}</h1>
-  <p class="mono" style="margin-bottom:2rem;">
+  <h1 class="page-heading has-description">#{tag}</h1>
+  <p class="page-intro">
     {[posts.length > 0 && plural(posts.length, 'post'), refs.length > 0 && plural(refs.length, 'reference')].filter(Boolean).join(' · ')}
   </p>
   {posts.map((post) => (
@@ -37,10 +37,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     />
   ))}
   {refs.length > 0 && (
-    <section style="margin-top:2rem;">
-      <h2 class="mono" style="font-size:0.8rem;letter-spacing:0.08em;color:var(--faint);text-transform:uppercase;margin-bottom:1rem;">References</h2>
+    <section class="reference-category" aria-labelledby="tag-references-heading">
+      <h2 id="tag-references-heading" class="section-label">References</h2>
       {refs.map((ref) => <ReferenceCard {...ref.data} />)}
     </section>
   )}
-  <p><a href="/tags" class="mono">← All tags</a></p>
+  <p class="section-link"><a href="/tags">All tags</a></p>
 </BaseLayout>
