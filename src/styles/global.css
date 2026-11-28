@@ -57,7 +57,7 @@ time, .mono { font-family: var(--mono); font-size: 0.8rem; color: var(--faint); 
 
 hr { border: none; border-top: 1px solid var(--rule); margin: 2rem 0; }
 
-/* Surface card — the defining element of the Modern Indigo theme */
+/* Surface card: the defining element of the Modern Indigo theme */
 .card {
   display: block;
   background: var(--surface);
@@ -73,7 +73,7 @@ hr { border: none; border-top: 1px solid var(--rule); margin: 2rem 0; }
   border-color: var(--accent);
 }
 
-/* Indigo pill — used for tags and Hero social links */
+/* Indigo pill: used for tags and Hero social links */
 .pill {
   display: inline-block;
   padding: 0.15rem 0.6rem;
