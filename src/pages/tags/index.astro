@@ -8,13 +8,13 @@ const tags = getAllTags([...(await getCollection('blog')), ...(await getCollecti
 ---
 
 <BaseLayout title="Tags | Hoa Mai">
-  <h1 style="font-size:2rem;margin-bottom:2rem;">Tags</h1>
+  <h1 class="page-heading">Tags</h1>
   {tags.length === 0 ? (
     <p style="color:var(--muted);">No tags yet.</p>
   ) : (
-    <ul style="list-style:none;line-height:2.4;">
+    <ul class="tag-index">
       {tags.map(({ tag, count }) => (
-        <li><TagPill tag={tag} /> <span class="mono">{count}</span></li>
+        <li><TagPill tag={tag} /> <span class="tag-count">{count}</span></li>
       ))}
     </ul>
   )}

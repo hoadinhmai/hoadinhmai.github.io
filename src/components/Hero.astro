@@ -2,16 +2,15 @@
 const links = [
   { label: 'GitHub', href: 'https://github.com/hoadinhmai' },
   { label: 'LinkedIn', href: 'https://linkedin.com/in/hoadinhmai' },
-  { label: 'About', href: 'https://about.hoamai.click/' },
+  { label: 'About me', href: 'https://about.hoamai.click/' },
 ];
 ---
 
-<section style="margin-bottom:3rem;">
-  <h1 style="font-size:2.25rem;font-weight:700;">Hoa Mai</h1>
-
-  <p style="margin-top:1rem;display:flex;gap:0.5rem;">
-    {links.map((l) => (
-      <a class="pill" href={l.href}>{l.label}</a>
-    ))}
-  </p>
+<section class="hero" aria-labelledby="intro-heading">
+  <p class="eyebrow">Hoa Mai · Cloud engineering · Melbourne</p>
+  <h1 id="intro-heading">Cloud engineering.<br />Notes from practice.</h1>
+  <p class="hero-intro">I write about AWS, security, and platform engineering. The decisions, trade-offs, and lessons from working through real problems.</p>
+  <nav class="profile-links" aria-label="More about Hoa">
+    {links.map((link) => <a href={link.href}>{link.label}</a>)}
+  </nav>
 </section>

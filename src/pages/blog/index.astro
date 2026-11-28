@@ -8,9 +8,9 @@ const posts = sortByDateDesc(filterPublished(await getCollection('blog')));
 ---
 
 <BaseLayout title="Writing | Hoa Mai">
-  <h1 style="font-size:2rem;margin-bottom:2rem;">Writing</h1>
+  <h1 class="page-heading">Writing</h1>
   {posts.length === 0 ? (
-    <p style="color:var(--muted);">No posts yet — check back soon.</p>
+    <p style="color:var(--muted);">No posts yet. Check back soon.</p>
   ) : (
     posts.map((post) => (
       <PostCard

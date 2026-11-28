@@ -9,3 +9,7 @@ node_modules/
 dist/
 .astro/
 *.log
+temp
+# Skill eval scratch and local worktrees
+.claude/skills/*-workspace/
+.claude/worktrees/
