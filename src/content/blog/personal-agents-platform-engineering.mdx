@@ -1,0 +1,92 @@
+---
+title: "Personal Agents, Hermes, and the Platform Engineering Boundary"
+description: "An overview of Gemini Agent, OpenAI dots, Meta Muse and Claude Duet, alongside the open-source Hermes Agent and the role of platform engineering in enterprise integrations."
+pubDate: 2026-12-19
+tags: ["ai", "platform-engineering", "security"]
+draft: false
+---
+
+Google says its new Gemini Agent can keep working on a cloud computer after you turn your own device off. The [15 December Heise report](https://www.heise.de/en/news/Gemini-Agent-is-Google-s-answer-to-dots-Muse-and-Claude-Duet-11561280.html) puts it alongside OpenAI dots, Meta Muse and Anthropic Claude Duet: personal agents that remember context, monitor connected services and carry work between conversations.
+
+These products combine model capabilities with persistent state, connected applications and background execution. Their scope extends from answering questions to carrying out tasks on a user's behalf.
+
+For enterprise use, this connects the personal assistant to familiar platform concerns: identity, access to operational context, execution environments and integration with existing workflows.
+
+## What the Providers Are Packaging
+
+A model supplies reasoning and generates tool calls. The surrounding agent software manages conversations, memory, scheduling, tool execution and interruptions. A personal agent product adds the interface and account connections through which a person delegates work.
+
+The providers are packaging those layers together. Their existing services give each a different starting point.
+
+| Product | What the Provider Describes | Interfaces and Integrations |
+|---|---|---|
+| [Google Gemini Agent](https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/) | An ongoing conversation, proactive inbox and calendar assistance, and background work across Google services and the web. | Gemini app, Gmail, Calendar and other connected Google services. |
+| [OpenAI dots](https://openai.com/business/dots/) | Ongoing responsibilities across connected apps and a cloud computer, with administrative access rules and independent action review. | ChatGPT, connected apps and a cloud computer. |
+| [Anthropic Claude Duet](https://claude.com/product/claude-duet) | Morning briefings, proactive follow-ups, document preparation and coordination across Claude work. | Standalone app, connected tools and context from the user's Claude account. |
+| [Meta Muse](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | Personal goals and errands, an individual cloud computer and connected services. | Muse app, WhatsApp and a browser in its own cloud computer. |
+
+Google's announcement includes Australia in the initial Gemini Agent rollout. It also describes approvals for important actions and isolated virtual machines for background web work. Consumer availability and enterprise account eligibility are separate aspects of a rollout.
+
+The Heise report compares announced features and availability. It does not report comparative task-completion tests.
+
+## Where Hermes Fits
+
+[Hermes Agent](https://github.com/NousResearch/hermes-agent), from Nous Research, provides an open-source implementation of much of the agent layer. Its documented features include selectable model providers, persistent memory, conversation search, scheduled work and reusable skills. It supports local execution and several remote or sandboxed backends.
+
+Hermes can use a frontier provider's model through its own agent software. The implementation can be inspected and customised, and the operator chooses the model endpoint and execution backend. Model compatibility does not establish equivalent behaviour across providers; tool use and task quality can vary.
+
+Nous describes a learning loop that creates and improves skills from experience. That means stored procedures and context can evolve across sessions. It does not, by itself, mean the underlying model weights are being retrained.
+
+In a self-managed Hermes deployment, the operator handles upgrades, recovery and credentials. Its [security documentation](https://hermesagent.com/docs/user-guide/security) describes command approvals, isolation and credential filtering. The resulting controls depend on the deployment configuration. Self-hosting also does not keep inference local when the selected model endpoint is external.
+
+## Where Platform Engineering Fits
+
+There are two different jobs here. Using an agent to investigate incidents is automation of platform work. Providing the identity, runtime and interfaces through which agents operate is platform engineering for agents. An organisation may need both, with different owners.
+
+An enterprise integration can connect an agent to existing systems through an API or MCP endpoint:
+
+```text
+Approved agent client
+  (managed assistant or Hermes)
+               |
+               v
+Enterprise API or MCP endpoint
+  identity, scoped access, validation, audit
+               |
+               v
+Existing workflow
+  CI/CD, GitOps, service requests, business APIs
+               |
+               v
+Target system
+```
+
+The diagram illustrates an integration pattern rather than the internal architecture of a particular product. A managed assistant retains its own runtime and vendor controls. The organisation governs the enterprise endpoints and credentials it exposes. For an internally hosted agent, the platform can additionally operate the execution environment.
+
+Hermes documents [MCP support](https://hermesagent.com/docs/user-guide/features/mcp) for connecting external tool servers, including internal APIs. MCP supplies an interface for discovering and invoking tools. Access policy still has to be enforced by the server and the systems behind it.
+
+### Identity and Delegation
+
+Identity management covers the agent, the initiating user and the authority used for an action. Background execution also introduces questions about credential lifetime and revocation, since a task may run long after the conversation that created it. Shared credentials can make delegated actions difficult to distinguish from a person's own activity.
+
+Google's [Agent Identity documentation](https://docs.cloud.google.com/iam/docs/agent-identity-overview) describes one implementation, separating user identity, agent identity and delegated authority. That cloud service is separate from the consumer Gemini Agent product.
+
+### Context and Actions
+
+Operational context can include service ownership, dependencies, recent deployments and runbooks as well as logs. Providing that context involves data freshness and access controls, including how source permissions apply to retrieved information and stored memories.
+
+Action interfaces vary in scope. A tool that requests a standard preview environment can validate the repository, allowed size, expiry and owner. Shell access with cloud credentials permits a wider range of operations, subject to the permissions and runtime restrictions in place. The interface determines which decisions are encoded in the workflow and which remain with the agent.
+
+Retry behaviour is another part of the integration. If a tool creates an environment and its response is lost, recognising a repeated request allows the workflow to return the existing environment rather than creating a duplicate resource.
+
+### Runtime and Evidence
+
+Internally hosted agents bring isolation, network policy, recovery and lifecycle management into the platform's scope. Responsibility can be shared across platform, security and application teams, depending on who operates the runtime and owns the connected workflows.
+
+Observability covers tool calls, approvals and resulting system changes as well as conversation history. Correlating these records connects an agent request to the action performed in a target system. Operational measures can include completion rates, interventions, failed actions and cost per completed task.
+
+## Personal Agents and Enterprise Platforms
+
+The frontier providers package personal agents with their models, applications and managed execution environments. Hermes offers an open-source agent layer with choices over model provider and deployment. These approaches differ in who operates the software, which integrations are available and how much of the implementation can be customised.
+
+Platform engineering connects these offerings to enterprise systems through identity, operational context, action interfaces and runtime services. The division of responsibility depends on the hosting model and the access granted to the agent, alongside the controls already provided by the vendor and the organisation.
