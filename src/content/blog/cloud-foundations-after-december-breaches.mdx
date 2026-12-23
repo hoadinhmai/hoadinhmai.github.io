@@ -1,0 +1,94 @@
+---
+title: "Secure Cloud Foundations: What to Build First"
+description: "A landing zone can pass every compliance check and still let one bad credential reach most of the estate. The parts of an AWS foundation that limit that reach, where they stop working, and the order I'd fund them in."
+pubDate: 2026-12-23
+tags: ["security", "cloud", "aws", "platform-engineering"]
+draft: false
+---
+
+When we centralised egress across roughly 50 AWS accounts, the specialist reviewing the design recommended one Transit Gateway for production and non-production, with separate route tables to keep them apart. We built two. It meant [duplicate infrastructure](/blog/centralised-network-inspection-aws/), and it also meant a routing mistake in non-production had no path to production.
+
+Our reasons were operational: performance testing and routing changes. The security benefit came from the same property. A boundary that contains a tired engineer's mistake also contains someone using that engineer's credentials.
+
+I think that's the useful way to judge a cloud foundation. Pick any account, assume its most powerful role is in the wrong hands, and ask what else can be reached, how you'd know, and how you'd rebuild. A compliance score answers none of those.
+
+## Guardrails that follow the data
+
+Landing zones usually sort accounts by environment. Production gets the strict policies, the full logging and the on-call roster. Non-production gets broader developer access, shorter log retention and alerts that nobody is paged for. That's a sensible trade as long as non-production holds nothing sensitive.
+
+It rarely stays that way. A payroll fix has to be tested against the odd cases that only exist in real payroll. A partner's integration fails on one address format, so someone loads a sample of real addresses. A database snapshot gets shared to a test account for a performance run and is still there two years later. Each decision is reasonable, and after each one the account's label no longer describes its risk.
+
+I'd let data classification decide which guardrails an account gets. If a test account needs real customer records, it moves to an OU with production controls: the same access rules, the same logging, the same alerting. That makes using real data in test expensive, which gives teams a reason to ask for masked or synthetic data.
+
+The platform then has to supply that data. A masking job that takes a production snapshot, strips or tokenises the personal fields and publishes the result to test accounts is unglamorous work. It also has to preserve the awkward cases, or teams will go back to copying the real thing. Alongside it, use an SCP to block production accounts from sharing snapshots by any other route, and run a discovery tool such as Macie over non-production buckets to find what's already there.
+
+## A perimeter around identities and resources
+
+An AWS account is a strong boundary until something is allowed across it. In most estates plenty is: a CI role that can deploy everywhere, a shared services VPC routed to every spoke, bucket policies that trust a partner account from a project that finished in 2023.
+
+Start with the roles, because they cross the most boundaries. A single deployment role trusted in every account joins all of those accounts together, whatever the OU diagram says. Split it by environment at least, restrict its trust policy to the specific repository and branch that should assume it, and give people time-bound elevation in place of standing admin.
+
+Then put a limit on the resources themselves. Many landing zones were built before AWS released resource control policies in late 2024, so this is often the missing piece. An SCP limits what your own principals can do. An RCP limits who can touch your resources, whatever an individual bucket or key policy says:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyAccessFromOutsideOrg",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": ["s3:*", "kms:*", "secretsmanager:*"],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEqualsIfExists": {
+          "aws:PrincipalOrgID": "o-a1b2c3d4e5"
+        },
+        "BoolIfExists": {
+          "aws:PrincipalIsAWSService": "false"
+        }
+      }
+    }
+  ]
+}
+```
+
+Attached to an OU, that shuts out anonymous requests and principals from other organisations, including through a bucket policy someone opened by mistake. It will also break every legitimate partner integration and public bucket in scope, so inventory external access first and expect to maintain an exception list. The matching SCP, using `aws:ResourceOrgID`, [stops your principals writing to resources outside the organisation](https://aws.amazon.com/blogs/security/establishing-a-data-perimeter-on-aws-allow-only-trusted-resources-from-my-organization/). It needs exceptions too, since some AWS services read from buckets AWS owns.
+
+These policies have clear limits. A stolen session for one of your own roles still counts as inside the organisation, so the RCP above lets it through unless you add network conditions as well. A compromised application reads its own database with permissions it's supposed to have. Data can still leave over HTTPS if egress is open, which is why the network path needs its own controls. And neither policy type [covers the management account](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html), so no workloads should run there.
+
+## Logs that answer what was read
+
+CloudTrail trails record management events by default and [leave data events off](https://docs.aws.amazon.com/help-panel/awscloudtrail/latest/console/create-trail-event-type.html). You can see that a role changed a bucket policy. You can't see from the trail that it then read 40,000 objects.
+
+Turning on data events everywhere gets expensive on busy buckets. The classification from earlier helps here: enable them for the S3 buckets and DynamoDB tables that hold sensitive data, and leave the build caches alone. Send the logs to a separate account that workload administrators can't write to or delete from, and set retention by how far back you'd need to look, which is usually longer than the default someone picked for cost.
+
+## Recovery without trusting the control plane
+
+Disaster recovery plans mostly assume a lost region or a corrupted database, with the control plane intact. A security event removes that assumption. The identity provider, the CI system, the Terraform state, the image registry and the DNS account can all be changed by anyone holding admin access, and they're what you'd use to rebuild everything else.
+
+The foundation work here has three parts. The first is a recovery account outside the normal trust paths, with its own break-glass identities and no role that the everyday pipeline can assume. The second is backups an administrator can't delete. AWS Backup's [logically air-gapped vaults](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html) come with Vault Lock's compliance mode and can be shared to another account for restore, with a multi-party approval path if the account that owns the vault is inaccessible. The third is infrastructure code that can build an environment from nothing, using copies of the repositories, modules and base images that don't live in the thing you're rebuilding.
+
+That third part is where I'd expect most estates to fail. Code that has only ever been applied as small changes to a running environment tends to have circular dependencies and hand-made resources nobody remembers. You find them by building into an empty account, and it's much better to do that on a quiet Tuesday.
+
+## What each piece costs to keep
+
+The build cost is the easy part to estimate. The running cost decides whether the control still works in two years:
+
+| Foundation | What it limits | Where the cost falls |
+|---|---|---|
+| OUs based on data classification | Sensitive data under weak controls | Moving existing accounts |
+| Masked test data | Number of places holding customer records | Ongoing engineering as schemas change |
+| Scoped deployment roles | Accounts one credential can change | Reworking pipelines |
+| RCPs and SCPs as a data perimeter | Access from, and copies to, outside accounts | No AWS charge; exceptions need an owner |
+| Separate production network paths | Movement from test to production | Duplicate gateways and inspection |
+| Data event logging | Time spent working out what was read | Grows with request volume |
+| Isolated recovery account and vaults | Length of an outage | Storage, plus regular rehearsals |
+
+Exceptions, masking rules and rehearsals decay as soon as the program that funded them closes, and a perimeter with 200 unreviewed exceptions gives you a false sense of cover. I'd rather have three of these with a permanent owner than all seven delivered by a program that ends in June.
+
+## The order I'd build them in
+
+I'd start by finding real data in non-production, because the search is cheap and deleting what you find reduces the exposure the same day. Scoping the deployment roles comes next, then the perimeter, beginning with the OUs that hold customer records. Turn on data events for those same OUs while you're there.
+
+Recovery is last only because it takes longest, and the first rehearsal should be booked before the others are finished. An organisation that couldn't trade for a fortnight without its online systems should probably move it to the front.
